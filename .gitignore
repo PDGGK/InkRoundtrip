@@ -1,0 +1,14 @@
+# Pages, pairing code and annotations live here; never commit them.
+data/
+*.part
+.tmp-*
+
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+
+# Swift Playgrounds / Xcode
+.build/
+.swiftpm/xcode/
+DerivedData/
