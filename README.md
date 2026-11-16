@@ -1,8 +1,10 @@
 # InkRoundtrip
 
-**Write on your iPad. Your coding agent marks up the same page.**
+**Write and draw to your coding agent on an iPad. It answers on the same page.**
 
-Write a proof, a derivation or a sketch with Apple Pencil. A coding agent on your Mac (Claude Code, Codex, or any agent that can look at an image and run a command) reads the page and puts circles, arrows, ticks and short notes back where they belong. The marks show up on the iPad a few seconds after the agent writes them, on a separate layer above your ink.
+Today you talk to a coding agent by typing, by voice, or by pasting a screenshot. InkRoundtrip adds a pen. Write or sketch with Apple Pencil, and your agent on the Mac (Claude Code, Codex, or any agent that can look at an image and run a command) reads the page straight from your Mac, then replies on it with circles, arrows, ticks and short notes right where they belong. No screenshots, no uploads, no copy-paste. The replies show up on the iPad a few seconds later, on a separate layer above your ink.
+
+Use it for whatever is easier with a pen: a system sketch, a derivation, a plot you want to point at, or a question in your own handwriting.
 
 Pages stay on your iPad and your Mac. There is no account, no cloud service and no telemetry.
 
@@ -10,7 +12,7 @@ Pages stay on your iPad and your Mac. There is no account, no cloud service and 
 
 <sub>The web board in a browser. The writing is replayed by a script; the marks come from a real `annotate.py` run, picked up by the board's normal polling.</sub>
 
-> **Developer preview.** I built it for my own exam revision and it works end to end. The interface is in English and Chinese (it follows your system language; switch it in the app's settings or with the 中/EN button on the web board). The native app runs from source in Swift Playgrounds.
+> **Developer preview.** The idea came from revising for exams by hand and wanting the agent to answer on my page; it works end to end. The interface is in English and Chinese (it follows your system language; switch it in the app's settings or with the 中/EN button on the web board). The native app runs from source in Swift Playgrounds.
 
 ## Quick start
 
@@ -38,7 +40,7 @@ InkRoundtrip server   data=/…/InkRoundtrip/data
    cp -r skills/inkroundtrip ~/.codex/skills/    # Codex
    ```
    Other agents: ask them to read `skills/inkroundtrip/SKILL.md` first.
-3. **Ask for a review** from this folder: *"check my working on page p001"*. The agent reads `data/p001.png`, runs `annotate.py`, and the marks appear on the iPad.
+3. **Talk to it** from this folder: *"look at page p001 and answer on the page"*. The agent reads `data/p001.png`, runs `annotate.py`, and its reply appears on the iPad.
 
 No iPad at hand? Open `http://127.0.0.1:8765/?mouse=1#token=…` on the Mac to draw with the trackpad and see the whole loop.
 
@@ -52,7 +54,7 @@ iPad shows the marks ◀── checks every few seconds ─── agent runs ann
 ```
 
 - **Your ink stays yours.** Marks live on their own read-only layer. Your eraser cannot remove them, and `annotate.py` never changes your strokes.
-- **Marks know which version they are about.** Every save bumps the page's revision, and each review records the revision it was made for. If you edit the page afterwards, the native app labels the marks **Old marks**. `annotate.py` refuses to mix a new batch into marks made for an older version; start a fresh review with `--new`.
+- **Marks know which version they are about.** Every save bumps the page's revision, and each reply records the revision it was made for. If you edit the page afterwards, the native app labels the marks **Old marks**. `annotate.py` refuses to mix a new batch into marks made for an older version; start a fresh review with `--new`.
 - **The native app writes offline.** It saves the page on the iPad first and uploads in the background, so you can keep writing on the current page while the Mac is unreachable.
 
 ## What you need
@@ -108,7 +110,7 @@ Shapes: `--text`, `--circle`, `--rect`, `--line`, `--arrow`, `--tick`, `--cross`
 | "Too many wrong codes" | Wait a minute, then try again. |
 | Safari works but the native app does not | Allow local network access: Settings → Privacy & Security → Local Network, turn on InkRoundtrip (or Swift Playgrounds), then tap Retry. |
 | The server answers 403 | Your address is outside the private ranges the server accepts (home networks, link-local and Tailscale are accepted; some other VPNs are not). |
-| `annotate.py` says the existing annotations were made for another rev | The page changed since those marks. Start a fresh review: `--grid`, then `--new --base-rev N`. |
+| `annotate.py` says the existing annotations were made for another rev | The page changed since those marks. Start a fresh reply: `--grid`, then `--new --base-rev N`. |
 | A page is view-only in Safari | It was written in the native app. Edit it there. |
 
 ## Limitations
