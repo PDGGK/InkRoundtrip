@@ -149,7 +149,7 @@ final class BoardModel: NSObject, ObservableObject, PKCanvasViewDelegate, PKTool
         }
         if !store.healthy {
             localFailed = true
-            showToast(L.t("iPad 本机存储不可用：笔迹只在屏幕上和 Mac 上，先别关 App", "Storage on the iPad is unavailable: the ink is only on screen and on the Mac, so keep the app open"))
+            showToast(L.t("iPad 本机存储不可用：笔迹只在屏幕上和电脑上，先别关 App", "Storage on the iPad is unavailable: the ink is only on screen and on the computer, so keep the app open"))
         }
         probe = LocalNetworkProbe { status in
             Task { @MainActor [weak self] in
@@ -265,9 +265,9 @@ final class BoardModel: NSObject, ObservableObject, PKCanvasViewDelegate, PKTool
     func localSummary() -> String {
         let n = store.dirtyPageCount()
         if n == 0 {
-            return L.t("每一笔先存在 iPad 上，再传到 Mac。现在没有待上传的页。", "Every stroke is saved on the iPad first, then sent to the Mac. Nothing is waiting to upload.")
+            return L.t("每一笔先存在 iPad 上，再传到电脑。现在没有待上传的页。", "Every stroke is saved on the iPad first, then sent to the computer. Nothing is waiting to upload.")
         }
-        return L.t("每一笔先存在 iPad 上，再传到 Mac。有 \(n) 页还没传上去，连上后会自动传。", "Every stroke is saved on the iPad first, then sent to the Mac. \(n) page(s) are waiting and will upload once connected.")
+        return L.t("每一笔先存在 iPad 上，再传到电脑。有 \(n) 页还没传上去，连上后会自动传。", "Every stroke is saved on the iPad first, then sent to the computer. \(n) page(s) are waiting and will upload once connected.")
     }
 
     private func setState(_ state: SaveState) {
@@ -686,7 +686,7 @@ final class BoardModel: NSObject, ObservableObject, PKCanvasViewDelegate, PKTool
         guard let base = currentBase else {
             setState(.offline)
             setProblem(serverURL.isEmpty
-                       ? L.t("先在设置（齿轮）里填 Mac 上 server.py --lan 打印的地址和配对码", "Open Settings (gear) and enter the address and pairing code that server.py --lan printed on the Mac")
+                       ? L.t("先在设置（齿轮）里填电脑上 server.py --lan 打印的地址和配对码", "Open Settings (gear) and enter the address and pairing code that server.py --lan printed on the computer")
                        : L.t("服务器地址格式不对", "Invalid server address"))
             return
         }
@@ -813,7 +813,7 @@ final class BoardModel: NSObject, ObservableObject, PKCanvasViewDelegate, PKTool
             noteNetworkPermissionError(error)
             if pageId == nil && openOffline(origin: origin) {
                 needsConnect = true
-                showToast(L.t("连不上 Mac，先写在 iPad 上，连上后自动上传", "Cannot reach the Mac: keep writing, it uploads once connected"))
+                showToast(L.t("连不上电脑，先写在 iPad 上，连上后自动上传", "Cannot reach the computer: keep writing, it uploads once connected"))
             }
             setState(.offline)
         }
@@ -1055,7 +1055,7 @@ final class BoardModel: NSObject, ObservableObject, PKCanvasViewDelegate, PKTool
 
     private func step(_ delta: Int) async {
         if needsConnect {
-            showToast(L.t("还没连上 Mac，暂时不能翻页（这一页照常写，已存在 iPad 上）", "Not connected to the Mac yet, so pages cannot be switched (keep writing here; it is saved on the iPad)"))
+            showToast(L.t("还没连上电脑，暂时不能翻页（这一页照常写，已存在 iPad 上）", "Not connected to the computer yet, so pages cannot be switched (keep writing here; it is saved on the iPad)"))
             return
         }
         guard pageId != nil, let base = currentBase, beginBusy() else { return }
@@ -1066,7 +1066,7 @@ final class BoardModel: NSObject, ObservableObject, PKCanvasViewDelegate, PKTool
         }
         guard session == sessionGen, let id = pageId else { return }
         guard let index = pages.firstIndex(of: id) else {
-            showToast(L.t("这一页不在 Mac 的页列表里", "This page is not in the Mac's page list"))
+            showToast(L.t("这一页不在电脑的页列表里", "This page is not in the computer's page list"))
             return
         }
         let target = index + delta
@@ -1075,7 +1075,7 @@ final class BoardModel: NSObject, ObservableObject, PKCanvasViewDelegate, PKTool
             return
         }
         guard await flushSave() else {
-            showToast(L.t("还没传到 Mac，先别翻页（笔迹已存在 iPad 上）", "Not uploaded to the Mac yet, so stay on this page for now (the ink is saved on the iPad)"))
+            showToast(L.t("还没传到电脑，先别翻页（笔迹已存在 iPad 上）", "Not uploaded to the computer yet, so stay on this page for now (the ink is saved on the iPad)"))
             return
         }
         guard session == sessionGen else { return }
@@ -1090,14 +1090,14 @@ final class BoardModel: NSObject, ObservableObject, PKCanvasViewDelegate, PKTool
 
     private func createAndOpenPage() async {
         if needsConnect {
-            showToast(L.t("还没连上 Mac，暂时不能开新页（这一页照常写，已存在 iPad 上）", "Not connected to the Mac yet, so no new page (keep writing here; it is saved on the iPad)"))
+            showToast(L.t("还没连上电脑，暂时不能开新页（这一页照常写，已存在 iPad 上）", "Not connected to the computer yet, so no new page (keep writing here; it is saved on the iPad)"))
             return
         }
         guard pageId != nil, let base = currentBase, beginBusy() else { return }
         defer { endBusy() }
         let session = sessionGen
         guard await flushSave() else {
-            showToast(L.t("还没传到 Mac，先别开新页（笔迹已存在 iPad 上）", "Not uploaded to the Mac yet, so no new page for now (the ink is saved on the iPad)"))
+            showToast(L.t("还没传到电脑，先别开新页（笔迹已存在 iPad 上）", "Not uploaded to the computer yet, so no new page for now (the ink is saved on the iPad)"))
             return
         }
         guard session == sessionGen else { return }

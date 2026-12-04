@@ -100,7 +100,7 @@ struct BoardAPI {
             case .conflict(let text):
                 return L.t("服务器拒绝了这次保存：\(text)", "The server refused this save: \(text)")
             case .unauthorized:
-                return L.t("配对码没填或不对：在设置（齿轮）里填 Mac 上 server.py 打印的配对码", "Pairing code missing or wrong: in Settings (gear), enter the code server.py printed on the Mac")
+                return L.t("配对码没填或不对：在设置（齿轮）里填电脑上 server.py 打印的配对码", "Pairing code missing or wrong: in Settings (gear), enter the code server.py printed on the computer")
             case .rateLimited:
                 return L.t("配对码错了太多次，服务器暂时拒绝这台 iPad：等一分钟再试", "Too many wrong pairing codes: the server is refusing this iPad for a minute")
             }
@@ -118,7 +118,7 @@ struct BoardAPI {
             case .badURL:
                 return L.t("服务器地址格式不对（要 http://，例如 \(AppDefaults.exampleServer)）", "Invalid server address (use http://, for example \(AppDefaults.exampleServer))")
             case .timedOut:
-                return L.t("连接超时：Mac 上 server.py 没开，或 iPad 和 Mac 不在同一个 Wi-Fi", "Timed out: server.py is not running on the Mac, or the iPad and Mac are on different Wi-Fi networks")
+                return L.t("连接超时：电脑上 server.py 没开，或 iPad 和电脑不在同一个 Wi-Fi", "Timed out: server.py is not running on the computer, or the iPad and computer are on different Wi-Fi networks")
             case .localNetworkDenied(let raw):
                 return localNetworkAdvice + L.t("（\(raw)）", " (\(raw))")
             case .maybeLocalNetworkDenied(let raw):
@@ -145,13 +145,13 @@ struct BoardAPI {
         case .posix(let code):
             switch code {
             case .ECONNREFUSED:
-                return L.t("连不上：Mac 上 server.py 没在跑，或端口不对", "Connection refused: server.py is not running on the Mac, or the port is wrong")
+                return L.t("连不上：电脑上 server.py 没在跑，或端口不对", "Connection refused: server.py is not running on the computer, or the port is wrong")
             case .EHOSTUNREACH, .ENETUNREACH, .EHOSTDOWN:
-                return L.t("到不了这台 Mac：iPad 和 Mac 不在同一个网络，或地址错了", "Cannot reach the Mac: the iPad and Mac are on different networks, or the address is wrong")
+                return L.t("到不了这台电脑：iPad 和电脑不在同一个网络，或地址错了", "Cannot reach the computer: the iPad and computer are on different networks, or the address is wrong")
             case .ENETDOWN:
                 return L.t("iPad 现在没有可用的网络（Wi-Fi 关了？）", "The iPad has no network right now (is Wi-Fi off?)")
             case .ETIMEDOUT:
-                return L.t("连接超时：Mac 没开 server.py，或不在同一个 Wi-Fi", "Timed out: server.py is not running, or the devices are on different Wi-Fi networks")
+                return L.t("连接超时：电脑没开 server.py，或不在同一个 Wi-Fi", "Timed out: server.py is not running, or the devices are on different Wi-Fi networks")
             case .ECONNRESET, .EPIPE:
                 return L.t("连接被断开", "Connection dropped")
             default:

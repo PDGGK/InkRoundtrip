@@ -22,7 +22,7 @@ struct SettingsView: View {
                 } header: {
                     Text(L.t("服务器地址和配对码", "Server address and pairing code"))
                 } footer: {
-                    Text(L.t("在 Mac 上运行 python3 server.py --lan，它会打印给 iPad 用的链接（例如 \(AppDefaults.exampleServer)/#token=…）和配对码。把整条链接粘贴到地址栏，配对码会一起填好。先在 Safari 里打开这条链接，能看到网页版手写板就说明网络是通的。", "Run python3 server.py --lan on the Mac. It prints a link for the iPad (for example \(AppDefaults.exampleServer)/#token=…) and a pairing code. Paste the whole link into the address field and the code is filled in too. If the link opens the web board in Safari, the network is fine."))
+                    Text(L.t("在电脑上运行 python3 server.py --lan，它会打印给 iPad 用的链接（例如 \(AppDefaults.exampleServer)/#token=…）和配对码。把整条链接粘贴到地址栏，配对码会一起填好。先在 Safari 里打开这条链接，能看到网页版手写板就说明网络是通的。", "Run python3 server.py --lan on the computer. It prints a link for the iPad (for example \(AppDefaults.exampleServer)/#token=…) and a pairing code. Paste the whole link into the address field and the code is filled in too. If the link opens the web board in Safari, the network is fine."))
                 }
                 Section {
                     Picker(L.t("语言", "Language"), selection: $model.languageChoice) {

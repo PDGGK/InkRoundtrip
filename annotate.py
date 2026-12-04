@@ -36,12 +36,20 @@ Colours: "red" (default), "green", "blue", "orange", or "#rrggbb".
 
 import argparse
 import contextlib
-import fcntl
 import json
 import math
 import os
+import shutil
+import subprocess
 import sys
 import tempfile
+import time
+
+try:
+    import fcntl
+except ImportError:  # Windows
+    fcntl = None
+    import msvcrt
 
 try:
     from PIL import Image, ImageDraw, ImageFont
@@ -49,7 +57,32 @@ except ImportError:  # pragma: no cover
     sys.exit("annotate.py needs Pillow: uv run --with pillow python annotate.py ...")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FONT_PATH = "/System/Library/Fonts/Supplemental/Arial Unicode.ttf"
+# Fonts with CJK coverage first, per system; INKROUNDTRIP_FONT overrides all of them.
+_WINDIR = os.environ.get("WINDIR", r"C:\Windows")
+FONT_CANDIDATES = [
+    # macOS
+    "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+    "/Library/Fonts/Arial Unicode.ttf",
+    "/System/Library/Fonts/Hiragino Sans GB.ttc",
+    "/System/Library/Fonts/STHeiti Medium.ttc",
+    # Windows
+    os.path.join(_WINDIR, "Fonts", "msyh.ttc"),
+    os.path.join(_WINDIR, "Fonts", "msyh.ttf"),
+    os.path.join(_WINDIR, "Fonts", "simhei.ttf"),
+    os.path.join(_WINDIR, "Fonts", "arialuni.ttf"),
+    # Linux
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/google-noto-cjk/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
+    "/usr/share/fonts/wenquanyi/wqy-microhei/wqy-microhei.ttc",
+]
+# Latin-only last resorts, tried after fontconfig.
+FALLBACK_FONTS = [
+    os.path.join(_WINDIR, "Fonts", "arial.ttf"),
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/dejavu/DejaVuSans.ttf",
+]
 PAGE_W, PAGE_H = 1400, 2000
 SS = 2  # supersampling factor for smooth edges
 
@@ -73,11 +106,49 @@ def parse_color(c, default="red"):
 
 
 _font_cache = {}
+_font_path = []  # [path or None], resolved once
+
+
+def fontconfig_match():
+    """Ask fontconfig (Linux, some BSDs) for a sans font that covers Chinese."""
+    if not shutil.which("fc-match"):
+        return None
+    try:
+        out = subprocess.run(["fc-match", "-f", "%{file}", "sans:lang=zh"],
+                             capture_output=True, text=True, timeout=5).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return out if out and os.path.isfile(out) else None
+
+
+def first_file(paths):
+    return next((p for p in paths if p and os.path.isfile(p)), None)
+
+
+def find_font():
+    if not _font_path:
+        env = os.environ.get("INKROUNDTRIP_FONT")
+        if env and not os.path.isfile(env):
+            print("warning: INKROUNDTRIP_FONT=%s does not exist; looking for a system font"
+                  % env, file=sys.stderr)
+        _font_path.append(first_file([env] + FONT_CANDIDATES) or fontconfig_match()
+                          or first_file(FALLBACK_FONTS))
+        if _font_path[0] is None:
+            print("warning: no TrueType font found; text uses Pillow's built-in font, which has no "
+                  "Chinese. Set INKROUNDTRIP_FONT to a .ttf/.ttc file.", file=sys.stderr)
+    return _font_path[0]
 
 
 def font(size):
     if size not in _font_cache:
-        _font_cache[size] = ImageFont.truetype(FONT_PATH, size)
+        path = find_font()
+        if path:
+            _font_cache[size] = ImageFont.truetype(path, size)
+        else:
+            try:
+                _font_cache[size] = ImageFont.load_default(size=size)  # Pillow >= 10.1
+            except TypeError:
+                _font_cache[size] = ImageFont.load_default()
     return _font_cache[size]
 
 
@@ -183,6 +254,19 @@ def render(shapes, size):
     return img.convert("RGBa").resize((w, h), Image.LANCZOS).convert("RGBA")
 
 
+def replace_file(src, dst):
+    """os.replace, retried briefly on Windows, where it fails while another process
+    (the server sending the file to the iPad, say) has dst open."""
+    for attempt in range(40):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError:
+            if os.name != "nt" or attempt == 39:
+                raise
+            time.sleep(0.05)
+
+
 def atomic_save_png(img, path):
     fd, tmp = tempfile.mkstemp(prefix=".tmp-", suffix=".png", dir=os.path.dirname(path))
     try:
@@ -190,7 +274,7 @@ def atomic_save_png(img, path):
             img.save(f, "PNG", optimize=True)
             f.flush()
             os.fsync(f.fileno())
-        os.replace(tmp, path)
+        replace_file(tmp, path)
     except BaseException:
         try:
             os.unlink(tmp)
@@ -206,7 +290,7 @@ def atomic_save_json(obj, path):
             json.dump(obj, f, ensure_ascii=False, indent=1)
             f.flush()
             os.fsync(f.fileno())
-        os.replace(tmp, path)
+        replace_file(tmp, path)
     except BaseException:
         try:
             os.unlink(tmp)
@@ -216,6 +300,27 @@ def atomic_save_json(obj, path):
 
 
 _held_locks = {}
+
+
+def _lock_file(f):
+    if fcntl:
+        fcntl.flock(f.fileno(), fcntl.LOCK_EX)
+        return
+    f.seek(0)  # Windows: lock the first byte; it need not exist
+    while True:
+        try:
+            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+            return
+        except OSError:
+            time.sleep(0.05)
+
+
+def _unlock_file(f):
+    if fcntl:
+        fcntl.flock(f.fileno(), fcntl.LOCK_UN)
+    else:
+        f.seek(0)
+        msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
 
 
 @contextlib.contextmanager
@@ -233,13 +338,13 @@ def page_lock(data_dir, pid):
         return
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "a+b") as f:
-        fcntl.flock(f.fileno(), fcntl.LOCK_EX)
+        _lock_file(f)
         _held_locks[path] = 1
         try:
             yield
         finally:
             del _held_locks[path]
-            fcntl.flock(f.fileno(), fcntl.LOCK_UN)
+            _unlock_file(f)
 
 
 def load_batches(path):

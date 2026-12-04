@@ -361,7 +361,7 @@ struct ConnectBanner: View {
             Image(systemName: model.connectProblem == nil ? "antenna.radiowaves.left.and.right" : "wifi.exclamationmark")
                 .font(.system(size: 34, weight: .regular))
                 .foregroundStyle(model.connectProblem == nil ? Color.secondary : Color.red)
-            Text(model.connectProblem == nil ? L.t("正在连接 Mac…", "Connecting to the Mac…") : L.t("连不上 Mac", "Cannot reach the Mac"))
+            Text(model.connectProblem == nil ? L.t("正在连接电脑…", "Connecting to the computer…") : L.t("连不上电脑", "Cannot reach the computer"))
                 .font(.title3.weight(.semibold))
             Text(model.serverURL)
                 .font(.system(.callout, design: .monospaced))
@@ -373,7 +373,7 @@ struct ConnectBanner: View {
                     .multilineTextAlignment(.center)
                     .textSelection(.enabled)
             }
-            Text(L.t("Mac 上要先运行 server.py --lan，iPad 和 Mac 连同一个 Wi-Fi。", "Run server.py --lan on the Mac, with the iPad and Mac on the same Wi-Fi."))
+            Text(L.t("电脑上要先运行 server.py --lan，iPad 和电脑连同一个 Wi-Fi。", "Run server.py --lan on the computer, with the iPad and computer on the same Wi-Fi."))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             if model.hasRescue {

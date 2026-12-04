@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """InkRoundtrip server (Python standard library only).
 
-    python3 server.py                 # this Mac only: http://127.0.0.1:8765, data in ./data
+    python3 server.py                 # this computer only: http://127.0.0.1:8765, data in ./data
     python3 server.py --lan           # also reachable from an iPad on the same network
     python3 server.py --port 8765 --data ./data
 
@@ -119,7 +119,7 @@ def load_or_create_token(data_dir, rotate=False):
     fd = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600)
     with os.fdopen(fd, "w", encoding="ascii") as f:
         f.write(t + "\n")
-    os.replace(part, path)
+    replace_file(part, path)
     return t
 
 
@@ -193,6 +193,19 @@ def list_pages():
     return ["p%03d" % n for n in sorted(nums)]
 
 
+def replace_file(src, dst):
+    """os.replace, retried briefly on Windows, where it fails while another process
+    (annotate.py or the agent reading a page) has dst open."""
+    for attempt in range(40):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError:
+            if os.name != "nt" or attempt == 39:
+                raise
+            time.sleep(0.05)
+
+
 def atomic_write(path, data):
     """Write bytes to path via a temp file in the same dir + os.replace."""
     d = os.path.dirname(path)
@@ -202,7 +215,7 @@ def atomic_write(path, data):
             f.write(data)
             f.flush()
             os.fsync(f.fileno())
-        os.replace(tmp, path)
+        replace_file(tmp, path)
     except BaseException:
         try:
             os.unlink(tmp)
@@ -660,13 +673,13 @@ def main(argv=None):
     httpd = Server((host, args.port), Handler)
     print("InkRoundtrip server   data=%s" % DATA_DIR, flush=True)
     print("  Pairing code: %s" % pretty_token(TOKEN), flush=True)
-    print("  This Mac:     http://127.0.0.1:%d/#token=%s" % (args.port, TOKEN), flush=True)
+    print("  This computer: http://127.0.0.1:%d/#token=%s" % (args.port, TOKEN), flush=True)
     if host in ("127.0.0.1", "::1", "localhost"):
-        print("  Listening on this Mac only. Restart with --lan to connect an iPad.", flush=True)
+        print("  Listening on this computer only. Restart with --lan to connect an iPad.", flush=True)
     else:
         ip = lan_ip()
         if ip:
-            print("  iPad:         http://%s:%d/#token=%s" % (ip, args.port, TOKEN), flush=True)
+            print("  iPad:          http://%s:%d/#token=%s" % (ip, args.port, TOKEN), flush=True)
         print("  Devices on this network can reach the port; without the pairing code they get "
               "nothing.", flush=True)
         print("  Traffic is plain HTTP, so use a network you trust.", flush=True)

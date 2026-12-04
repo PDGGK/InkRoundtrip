@@ -15,7 +15,7 @@ Run commands from the InkRoundtrip folder (the one with `server.py` and `annotat
 - `data/p001-preview.png`: the page with your current marks, written after each `annotate.py` call.
 - If the user did not say which page, use the newest: the highest number among the page files `data/pNNN.png` (ignore the `-overlay`, `-grid` and `-preview` files).
 
-`annotate.py` needs Pillow. If `python3 annotate.py` fails with "needs Pillow", use `uv run --with pillow python3 annotate.py ...`.
+`annotate.py` needs Pillow. If `python3 annotate.py` fails with "needs Pillow", use `uv run --with pillow python3 annotate.py ...`. On Windows, use `py` (or `python`) in place of `python3`.
 
 ## Every time
 

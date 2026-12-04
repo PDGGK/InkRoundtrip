@@ -32,7 +32,7 @@ let package = Package(
             ],
             capabilities: [
                 .localNetwork(
-                    purposeString: "Connects to the InkRoundtrip server on your Mac (same Wi-Fi) to save your ink and fetch annotations. 连接 Mac 上的 InkRoundtrip 服务器（同一个 Wi-Fi），保存笔迹并取回批注。",
+                    purposeString: "Connects to the InkRoundtrip server on your computer (same Wi-Fi) to save your ink and fetch annotations. 连接电脑上的 InkRoundtrip 服务器（同一个 Wi-Fi），保存笔迹并取回批注。",
                     bonjourServiceTypes: ["_inkroundtrip._tcp"]
                 ),
                 .appTransportSecurity(configuration: .init(
